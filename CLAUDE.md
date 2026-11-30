@@ -39,6 +39,9 @@ Resources/AppIcon.icon/       generated Icon Composer document (macOS 26)
 Resources/AppIcon.icns        generated flat app icon (fallback without actool)
 tools/IconGenerator.swift     draws both app icons (pixel-art llama)
 build.sh                      build + bundle + sign
+dmg.sh                        packages build/Colimate.app into a DMG
+.github/workflows/release.yml tag push → DMG release + Homebrew tap bump
+assets/AppIcon.png            generated README image
 Sources/Colimate/
   ColimateApp.swift           @main App: MenuBarExtra + llama icon with state dot
   MenuContent.swift           the menu-bar dropdown
@@ -55,7 +58,14 @@ Tests/ColimateTests/          Swift Testing suite
 
 Pixel art, drawn by `tools/IconGenerator.swift` from one character grid. After
 changing it, run `swift tools/IconGenerator.swift` (rewrites both committed
-icons and a gitignored `AppIcon-preview.png`), then `./build.sh`.
+icons and `assets/AppIcon.png`, the README image), then `./build.sh`.
+
+## Releasing
+
+Push a tag `vX.Y.Z`. `.github/workflows/release.yml` builds the release app,
+packages it with `dmg.sh`, publishes a GitHub Release and bumps
+`Casks/colimate.rb` in `nx-alejandrolacasa/homebrew-tap` (needs the
+`TAP_GITHUB_TOKEN` secret; without it, bump the cask by hand).
 
 ## Not built (on purpose)
 

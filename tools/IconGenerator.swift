@@ -5,7 +5,7 @@
 // Writes both representations of the one design:
 //   Resources/AppIcon.icon   Icon Composer document (macOS 26, compiled by actool)
 //   Resources/AppIcon.icns   flat fallback
-// plus AppIcon-preview.png (gitignored) for a quick look.
+// plus assets/AppIcon.png, the 1024 px image the README shows.
 
 import AppKit
 
@@ -153,7 +153,7 @@ func downscaledPNG(side: Int) -> Data {
 }
 
 func writeFlatIcon() throws {
-    try masterPNG.write(to: URL(filePath: "AppIcon-preview.png"))
+    try masterPNG.write(to: URL(filePath: "assets/AppIcon.png"))
 
     let iconset = FileManager.default.temporaryDirectory.appending(path: "Colimate-AppIcon.iconset")
     try? FileManager.default.removeItem(at: iconset)
@@ -240,4 +240,4 @@ func writeLayeredIcon() throws {
 
 try writeFlatIcon()
 try writeLayeredIcon()
-print("Wrote Resources/AppIcon.icns, Resources/AppIcon.icon and AppIcon-preview.png")
+print("Wrote Resources/AppIcon.icns, Resources/AppIcon.icon and assets/AppIcon.png")

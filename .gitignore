@@ -2,8 +2,5 @@
 .build/
 build/
 
-# Icon generator preview
-AppIcon-preview.png
-
 # macOS
 .DS_Store
