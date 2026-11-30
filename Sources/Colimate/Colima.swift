@@ -41,8 +41,9 @@ final class Colima {
         }
     }
 
-    func stop(_ container: Container) { docker("stop", container) }
-    func restart(_ container: Container) { docker("restart", container) }
+    func stop(_ container: Container) { docker("stop", [container]) }
+    func restart(_ container: Container) { docker("restart", [container]) }
+    func stopAllContainers() { docker("stop", containers) }
 
     private func pollForever() async {
         while true {
@@ -95,12 +96,12 @@ final class Colima {
         }
     }
 
-    private func docker(_ verb: String, _ container: Container) {
+    private func docker(_ verb: String, _ containers: [Container]) {
         Task {
-            let result = await Shell.run("docker", verb, container.id)
+            let result = await Shell.run("docker", [verb] + containers.map(\.id))
             await refresh()
             if !result.succeeded {
-                showFailure("Couldn't \(verb) \(container.name)", details: result.output)
+                showFailure("Couldn't \(verb) \(containers.map(\.name).formatted(.list(type: .and)))", details: result.output)
             }
         }
     }
@@ -132,13 +133,12 @@ enum ColimaLog {
         return String(match.1).replacing(#"\""#, with: #"""#)
     }
 
-    static func step(_ line: String, maxLength: Int = 40) -> String? {
+    static func step(_ line: String) -> String? {
         var step = message(line)
         guard !step.hasPrefix("[hostagent]") else { return nil }
         if step.hasSuffix(" ..."), let context = line.firstMatch(of: /context=(\w+)/)?.1 {
             step = "\(step.dropLast(4)) \(context)…"
         }
-        step = step.prefix(1).uppercased() + step.dropFirst()
-        return step.count > maxLength ? step.prefix(maxLength - 1) + "…" : step
+        return step.prefix(1).uppercased() + step.dropFirst()
     }
 }

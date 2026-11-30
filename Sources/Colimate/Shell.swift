@@ -16,6 +16,14 @@ enum Shell {
         _ arguments: String...,
         onLine: @escaping @Sendable (String) -> Void = { _ in }
     ) async -> ShellResult {
+        await run(tool, arguments, onLine: onLine)
+    }
+
+    static func run(
+        _ tool: String,
+        _ arguments: [String],
+        onLine: @escaping @Sendable (String) -> Void = { _ in }
+    ) async -> ShellResult {
         let process = Process()
         let pipe = Pipe()
         let collector = LineCollector(onLine: onLine)
@@ -24,21 +32,21 @@ enum Shell {
         process.environment = environment
         process.standardOutput = pipe
         process.standardError = pipe
-        pipe.fileHandleForReading.readabilityHandler = { collector.append($0.availableData) }
+        let output = pipe.fileHandleForReading
+        output.neverBlockOnRead()
+        output.readabilityHandler = { collector.readAvailable(from: $0) }
 
         return await withCheckedContinuation { continuation in
             process.terminationHandler = { process in
-                let status = process.terminationStatus
-                // ponytail: waits a fixed 0.3 s for buffered output instead of EOF, because a VM helper that inherits the pipe keeps it open; drain non-blocking if lines go missing.
-                DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
-                    pipe.fileHandleForReading.readabilityHandler = nil
-                    continuation.resume(returning: ShellResult(status: status, lines: collector.finish()))
-                }
+                // Not waiting for end-of-file: a VM helper that inherits the pipe keeps it open.
+                output.readabilityHandler = nil
+                collector.readAvailable(from: output)
+                continuation.resume(returning: ShellResult(status: process.terminationStatus, lines: collector.finish()))
             }
             do {
                 try process.run()
             } catch {
-                pipe.fileHandleForReading.readabilityHandler = nil
+                output.readabilityHandler = nil
                 continuation.resume(returning: ShellResult(status: -1, lines: ["\(tool): \(error.localizedDescription)"]))
             }
         }
@@ -48,6 +56,21 @@ enum Shell {
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = "\(toolDirectory):/usr/bin:/bin:/usr/sbin:/sbin"
         return environment
+    }
+}
+
+private extension FileHandle {
+    func neverBlockOnRead() {
+        _ = fcntl(fileDescriptor, F_SETFL, fcntl(fileDescriptor, F_GETFL) | O_NONBLOCK)
+    }
+
+    func availableBytes() -> Data {
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 65536)
+        while case let count = Darwin.read(fileDescriptor, &buffer, buffer.count), count > 0 {
+            data.append(buffer, count: count)
+        }
+        return data
     }
 }
 
@@ -61,9 +84,9 @@ private final class LineCollector: @unchecked Sendable {
         self.onLine = onLine
     }
 
-    func append(_ data: Data) {
+    func readAvailable(from handle: FileHandle) {
         let completed = lock.withLock {
-            pending.append(data)
+            pending.append(handle.availableBytes())
             var completed: [String] = []
             while let newline = pending.firstIndex(of: UInt8(ascii: "\n")) {
                 completed.append(String(decoding: pending[pending.startIndex..<newline], as: UTF8.self))

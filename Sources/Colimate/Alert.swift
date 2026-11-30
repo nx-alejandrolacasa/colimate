@@ -7,5 +7,10 @@ func showFailure(_ title: String, details: String) {
     alert.alertStyle = .warning
     alert.messageText = title
     alert.informativeText = details
-    alert.runModal()
+    alert.addButton(withTitle: "OK")
+    alert.addButton(withTitle: "Copy Details")
+    if alert.runModal() == .alertSecondButtonReturn {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("\(title)\n\(details)", forType: .string)
+    }
 }

@@ -7,6 +7,9 @@ struct Profile: Decodable, Sendable, Equatable {
     let cpus: Int
     let memory: Int64
     let disk: Int64
+    let runtime: String?
+
+    var hasKubernetes: Bool { runtime?.contains("k3s") == true }
 
     var summary: String {
         let size = { ByteCountFormatter.string(fromByteCount: $0, countStyle: .memory) }

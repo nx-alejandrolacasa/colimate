@@ -16,7 +16,9 @@ It replaced Docker Desktop, which can't be used commercially without a licence.
 - `./build.sh install` — build the **release** app (`Colimate.app`,
   `com.alejandrolacasa.colimate`) and install/relaunch it in `/Applications`.
 - `swift test --disable-sandbox` — parsing tests (Swift Testing).
-- Ad-hoc signed: unlike prtscn it needs no privacy permission, so no stable cert.
+- Local builds are ad-hoc signed. Releases are signed in CI with the
+  self-signed "Colimate Release" certificate (secrets `COLIMATE_CERT_P12` and
+  `COLIMATE_CERT_PASSWORD`), so upgrades keep the same signer.
 
 ## How it talks to Colima
 

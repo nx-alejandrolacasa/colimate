@@ -2,6 +2,16 @@ import SwiftUI
 
 @main
 struct ColimateApp: App {
+    init() {
+        NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { opened in
+            nonisolated(unsafe) let menu = opened.object as? NSMenu
+            MainActor.assumeIsolated {
+                guard let menu else { return }
+                menu.minimumWidth = max(menu.minimumWidth, MenuWidth.fittingSummary)
+            }
+        }
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuContent()
@@ -9,6 +19,37 @@ struct ColimateApp: App {
             MenuBarIcon()
         }
         .menuBarExtraStyle(.menu)
+    }
+}
+
+/// The menu sizes itself once per opening, so text that arrives while it is open
+/// has to fit the width the resources line already gave it.
+@MainActor
+enum MenuWidth {
+    private static let itemInsets: CGFloat = 44
+    private static let textWidthBeforeFirstPoll: CGFloat = 280
+
+    private static var summaryTextWidth: CGFloat {
+        Colima.shared.profile?.summary.menuTextWidth ?? textWidthBeforeFirstPoll
+    }
+
+    static var fittingSummary: CGFloat { summaryTextWidth + itemInsets }
+
+    static func fitting(_ text: String) -> String {
+        text.truncated(toMenuTextWidth: summaryTextWidth)
+    }
+}
+
+extension String {
+    var menuTextWidth: CGFloat {
+        ceil((self as NSString).size(withAttributes: [.font: NSFont.menuFont(ofSize: 0)]).width)
+    }
+
+    func truncated(toMenuTextWidth limit: CGFloat) -> String {
+        guard menuTextWidth > limit else { return self }
+        var kept = self[...]
+        while !kept.isEmpty, (kept + "…").menuTextWidth > limit { kept = kept.dropLast() }
+        return kept + "…"
     }
 }
 

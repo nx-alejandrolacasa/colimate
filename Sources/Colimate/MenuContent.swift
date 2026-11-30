@@ -17,9 +17,12 @@ struct MenuContent: View {
             Image(nsImage: .statusDot(colima.phase.color))
         }
         if colima.isWorking, !colima.progress.isEmpty {
-            Text(colima.progress)
+            Text(MenuWidth.fitting(colima.progress))
         } else if colima.phase == .running, let profile = colima.profile {
             Text(profile.summary)
+            if profile.hasKubernetes {
+                Text("Kubernetes is on")
+            }
         }
 
         if colima.phase == .running {
@@ -93,6 +96,9 @@ struct MenuContent: View {
                     Button("Restart") { colima.restart(container) }
                     Button("Stop") { colima.stop(container) }
                 }
+            }
+            if !colima.containers.isEmpty {
+                Button("Stop All Containers") { colima.stopAllContainers() }
             }
         }
     }

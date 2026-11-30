@@ -21,6 +21,37 @@ jobs:
       - name: Derive version from tag
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
+      # Every release has to carry the same signer, or Homebrew warns that it
+      # changed and macOS forgets Launch at Login. The self-signed certificate
+      # lives in the secrets COLIMATE_CERT_P12 (base64 .p12) and
+      # COLIMATE_CERT_PASSWORD; without them build.sh signs ad-hoc.
+      - name: Import signing certificate
+        env:
+          CERT_P12: ${{ secrets.COLIMATE_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.COLIMATE_CERT_PASSWORD }}
+        run: |
+          if [ -z "$CERT_P12" ]; then
+            echo "No COLIMATE_CERT_P12 secret, the app will be signed ad-hoc."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p ci "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p ci "$KEYCHAIN"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" \
+            -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k ci "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          # codesign refuses a self-signed certificate until it is trusted.
+          security find-certificate -c "Colimate Release" -p "$KEYCHAIN" > "$RUNNER_TEMP/cert.pem"
+          sudo security add-trusted-cert -d -r trustRoot \
+            -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+          rm "$RUNNER_TEMP/cert.pem"
+          security find-identity -v -p codesigning | grep -F '"Colimate Release"'
+
       - name: Build app bundle
         run: COLIMATE_VERSION="$VERSION" ./build.sh release
 

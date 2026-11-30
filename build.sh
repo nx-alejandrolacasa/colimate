@@ -21,7 +21,7 @@ else
 fi
 
 APP="build/${APP_NAME}.app"
-VERSION="${COLIMATE_VERSION:-0.1.1}"
+VERSION="${COLIMATE_VERSION:-0.2.0}"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 0)"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
@@ -67,9 +67,16 @@ fi
   -c "Add :ColimateCommit string ${COMMIT}" \
   "$APP/Contents/Info.plist"
 
-# Unlike prtscn, no privacy permission has to survive a rebuild, so ad-hoc
-# signing is enough and no stable certificate is needed.
-codesign --force --sign - "$APP"
+# Releases are signed with the "Colimate Release" certificate that CI imports
+# from repo secrets, so upgrades keep the same signer and Launch at Login
+# survives them. Anywhere else the identity is missing and ad-hoc is enough.
+SIGN_IDENTITY="Colimate Release"
+if security find-identity -v -p codesigning | grep -qF "\"$SIGN_IDENTITY\""; then
+  codesign --force --sign "$SIGN_IDENTITY" "$APP"
+  echo "Signed with '$SIGN_IDENTITY'."
+else
+  codesign --force --sign - "$APP"
+fi
 
 echo "Built ${APP}"
 

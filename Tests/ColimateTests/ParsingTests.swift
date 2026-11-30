@@ -21,8 +21,23 @@ import Testing
     #expect(ColimaLog.message("plain output") == "plain output")
 }
 
-@Test func turnsColimaLogLinesIntoShortProgressSteps() {
+@Test func turnsColimaLogLinesIntoProgressSteps() {
     #expect(ColimaLog.step(#"time="2026-11-30T10:24:00+01:00" level=info msg="starting ..." context=vm"#) == "Starting vm…")
     #expect(ColimaLog.step(#"time="2026-11-30T10:24:00+01:00" level=info msg="[hostagent] Time sync: guest clock adjusted (was 196ms off)""#) == nil)
-    #expect(ColimaLog.step(#"msg="Waiting for the essential requirement 1 of 2: \"ssh\"""#) == "Waiting for the essential requirement 1…")
+    #expect(ColimaLog.step(#"msg="Waiting for the essential requirement 1 of 2: \"ssh\"""#) == #"Waiting for the essential requirement 1 of 2: "ssh""#)
+}
+
+@Test func cutsTextThatIsWiderThanTheMenu() {
+    let step = #"Waiting for the essential requirement 1 of 2: "ssh""#
+    let cut = step.truncated(toMenuTextWidth: 150)
+    #expect(cut.hasSuffix("…") && step.hasPrefix(cut.dropLast()) && cut.menuTextWidth <= 150)
+    #expect("Starting vm…".truncated(toMenuTextWidth: 150) == "Starting vm…")
+}
+
+@Test func readsKubernetesFromTheRuntime() {
+    let profiles = [Profile](jsonLines: """
+        {"name":"default","status":"Running","arch":"aarch64","cpus":2,"memory":2147483648,"disk":107374182400,"runtime":"docker+k3s"}
+        {"name":"plain","status":"Stopped","arch":"aarch64","cpus":2,"memory":2147483648,"disk":107374182400}
+        """)
+    #expect(profiles.map(\.hasKubernetes) == [true, false])
 }

@@ -84,20 +84,6 @@ edit the character grid and run `swift tools/IconGenerator.swift`.
 [`CLAUDE.md`](CLAUDE.md) has the file-by-file layout and the list of features
 left out on purpose.
 
-## Releasing
-
-Push a version tag:
-
-```sh
-git tag v0.2.0 && git push origin v0.2.0
-```
-
-GitHub Actions builds the app, packages a DMG, publishes a GitHub Release and
-updates the cask in
-[homebrew-tap](https://github.com/nx-alejandrolacasa/homebrew-tap). The tap
-update needs a `TAP_GITHUB_TOKEN` repository secret with write access to the
-tap.
-
 ## License
 
 [Apache License 2.0](LICENSE). © 2026 Alejandro G. Lacasa.
