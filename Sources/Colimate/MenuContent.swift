@@ -43,7 +43,17 @@ struct MenuContent: View {
 
         Divider()
 
+        Button("About Colimate\(BuildVariant.titleSuffix)") { showAbout() }
+
+        Divider()
+
         Button("Quit Colimate\(BuildVariant.titleSuffix)", systemImage: "power") { colima.stopAndQuit() }
+    }
+
+    private func showAbout() {
+        NSApp.activate()
+        let commit = Bundle.main.object(forInfoDictionaryKey: "ColimateCommit") as? String
+        NSApp.orderFrontStandardAboutPanel(options: commit.map { [.version: $0] } ?? [:])
     }
 
     private func openInTextEditor(_ file: URL) {

@@ -21,8 +21,9 @@ else
 fi
 
 APP="build/${APP_NAME}.app"
-VERSION="${COLIMATE_VERSION:-0.1.0}"
+VERSION="${COLIMATE_VERSION:-0.1.1}"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 0)"
+COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
 swift build -c release --disable-sandbox
 
@@ -63,6 +64,7 @@ fi
   -c "Set :CFBundleExecutable ${APP_NAME}" \
   -c "Set :CFBundleShortVersionString ${VERSION}" \
   -c "Set :CFBundleVersion ${BUILD_NUMBER}" \
+  -c "Add :ColimateCommit string ${COMMIT}" \
   "$APP/Contents/Info.plist"
 
 # Unlike prtscn, no privacy permission has to survive a rebuild, so ad-hoc

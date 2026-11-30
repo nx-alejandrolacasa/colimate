@@ -24,7 +24,7 @@ what Colima is doing and gives you the commands you'd otherwise type.
 ## What it does
 
 - The llama carries a status dot: green when Colima is running, yellow while
-  it starts or stops, red when something is broken.
+  it starts or stops, red when it is stopped or broken.
 - The menu shows the state of the `default` profile with its CPUs, memory and
   disk.
 - Start, Stop and Restart show Colima's own progress messages as they arrive.

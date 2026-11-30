@@ -2,7 +2,7 @@
 #
 # Packages the already-built build/Colimate.app into a distributable .dmg.
 #
-# Run ./build.sh first to produce build/Colimate.app, then ./dmg.sh. The DMG is a
+# Run ./build.sh release first to produce build/Colimate.app, then ./dmg.sh. The DMG is a
 # compressed (UDZO) image containing the app plus an /Applications symlink, so
 # users can drag-to-install in the mounted volume.
 #
@@ -18,7 +18,7 @@ APP="build/${APP_NAME}.app"
 VERSION="${1:-}"
 
 if [[ ! -d "$APP" ]]; then
-  echo "error: $APP not found — run ./build.sh first." >&2
+  echo "error: $APP not found. Run ./build.sh release first." >&2
   exit 1
 fi
 
@@ -28,8 +28,6 @@ else
   DMG="build/${APP_NAME}.dmg"
 fi
 
-# Stage the contents of the DMG: the app plus a symlink to /Applications so the
-# mounted volume offers the familiar drag-to-install layout.
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -R "$APP" "$STAGE/"
